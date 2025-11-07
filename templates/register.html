@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Register — Password Manager</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --accent-1: #6a11cb;
+      --accent-2: #2575fc;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color: #fff;
+    }
+    .card {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      overflow: hidden;
+    }
+    .brand {
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .small-muted {
+      color: rgba(255,255,255,0.85);
+    }
+    .strength {
+      height: 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.12);
+      overflow: hidden;
+    }
+    .strength > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff7a18, #af002d);
+      transition: width .25s ease;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="row gy-4 justify-content-center">
+      <div class="col-md-8 col-lg-6">
+        <div class="card p-4">
+          <div class="d-flex align-items-center mb-3">
+            <div class="me-3">
+              <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center" style="width:56px;height:56px;">
+                🔐
+              </div>
+            </div>
+            <div>
+              <div class="brand h5 mb-0" style="color:#0d6efd">Password Manager</div>
+              <div class="small-muted">Create a secure account</div>
+            </div>
+          </div>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <form method="POST" novalidate>
+            <div class="mb-3">
+              <label class="form-label small-muted">Username</label>
+              <input name="username" required class="form-control form-control-lg" placeholder="Choose a username" />
+            </div>
+
+            <div class="mb-2">
+              <label class="form-label small-muted">Password</label>
+              <div class="input-group">
+                <input id="password" name="password" required type="password" class="form-control form-control-lg" placeholder="Create a strong password" />
+                <button type="button" class="btn btn-outline-secondary" id="togglePwd" title="Show / Hide">
+                  👁️
+                </button>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small-muted mb-1">
+                <div>Password strength</div>
+                <div id="strengthText">—</div>
+              </div>
+              <div class="strength mb-2"><i id="strengthBar"></i></div>
+              <div class="small text-white-50">Use at least 8 characters with a mix of letters, numbers & symbols.</div>
+            </div>
+
+            <div class="d-grid gap-2 mt-3">
+              <button class="btn btn-primary btn-lg" type="submit">Create account</button>
+              <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">Already have an account? Log in</a>
+            </div>
+          </form>
+
+          <div class="text-center mt-4 small text-white-50">
+            By creating an account you accept our <u>Terms</u> & <u>Privacy</u>.
+          </div>
+        </div>
+
+        <div class="text-center mt-3 text-white-50 small">
+          Keep your passwords safe.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const pwd = document.getElementById('password');
+    const toggle = document.getElementById('togglePwd');
+    const bar = document.getElementById('strengthBar');
+    const text = document.getElementById('strengthText');
+
+    toggle.addEventListener('click', () => {
+      if (pwd.type === 'password') {
+        pwd.type = 'text';
+        toggle.textContent = '🙈';
+      } else {
+        pwd.type = 'password';
+        toggle.textContent = '👁️';
+      }
+    });
+
+    function scorePassword(s) {
+      let score = 0;
+      if (!s) return 0;
+      // length
+      if (s.length >= 8) score += 1;
+      if (s.length >= 12) score += 1;
+      // variety
+      if (/[A-Z]/.test(s)) score += 1;
+      if (/[0-9]/.test(s)) score += 1;
+      if (/[^A-Za-z0-9]/.test(s)) score += 1;
+      return score; // 0..5
+    }
+
+    pwd.addEventListener('input', () => {
+      const s = scorePassword(pwd.value);
+      const pct = (s / 5) * 100;
+      bar.style.width = pct + '%';
+
+      // color by width
+      if (s <= 1) {
+        bar.style.background = 'linear-gradient(90deg,#ff4d4f,#ff7a18)';
+        text.textContent = 'Very weak';
+      } else if (s === 2) {
+        bar.style.background = 'linear-gradient(90deg,#ff7a18,#ffc107)';
+        text.textContent = 'Weak';
+      } else if (s === 3) {
+        bar.style.background = 'linear-gradient(90deg,#ffc107,#8bc34a)';
+        text.textContent = 'Okay';
+      } else if (s === 4) {
+        bar.style.background = 'linear-gradient(90deg,#6dd400,#00b894)';
+        text.textContent = 'Strong';
+      } else {
+        bar.style.background = 'linear-gradient(90deg,#00b894,#0077ff)';
+        text.textContent = 'Excellent';
+      }
+    });
+  </script>
+</body>
+</html>
